@@ -1,3 +1,6 @@
+const PBKDF2_ITERATIONS = 600_000
+const SALT_LENGTH_BYTES = 16
+
 export class WebCryptoUnavailableError extends Error {
   constructor() {
     super(
@@ -15,4 +18,42 @@ export function getSubtleCrypto(): SubtleCrypto {
   }
 
   return subtle
+}
+
+export async function deriveAesKey(
+  password: string,
+  salt: Uint8Array,
+): Promise<CryptoKey> {
+  if (!password) {
+    throw new TypeError('비밀번호를 입력해 주세요.')
+  }
+
+  if (salt.byteLength !== SALT_LENGTH_BYTES) {
+    throw new TypeError('salt는 16바이트여야 합니다.')
+  }
+
+  const saltBytes = new Uint8Array(SALT_LENGTH_BYTES)
+  saltBytes.set(salt)
+
+  const subtle = getSubtleCrypto()
+  const passwordKey = await subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveKey'],
+  )
+
+  return subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: saltBytes,
+      iterations: PBKDF2_ITERATIONS,
+      hash: 'SHA-256',
+    },
+    passwordKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  )
 }
