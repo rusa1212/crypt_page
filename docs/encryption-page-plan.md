@@ -44,10 +44,13 @@
 ## 4. 암호화 설계안
 
 - 브라우저의 `crypto.subtle` API를 사용한다.
-- 대칭키 암호화는 AES-GCM 256비트를 사용한다.
-- 사용자 비밀번호에서 키를 만들 때 PBKDF2와 SHA-256을 사용하고, 매 암호화마다 새 salt를 생성한다.
-- AES-GCM 초기화 벡터(IV)는 암호화마다 새로 생성한다. salt와 IV는 비밀값이 아니므로 복호화에 필요한 정보와 함께 암호문에 포함한다.
-- PBKDF2 반복 횟수는 구현 시 지원 브라우저의 성능을 측정하고 보안 요구사항을 검토한 뒤 결정한다.
+- 대칭키 암호화는 AES-GCM 256비트 키와 128비트 인증 태그를 사용한다.
+- 사용자 비밀번호는 UTF-8 바이트로 변환하고, 정규화나 공백 제거 없이 PBKDF2-HMAC-SHA-256으로 256비트 AES 키를 파생한다.
+- PBKDF2 반복 횟수는 600,000회로 고정한다. 이는 OWASP Password Storage Cheat Sheet의 PBKDF2-HMAC-SHA-256 권고값을 초기 기준으로 채택한 것이며, FIPS 인증을 의미하지 않는다.
+- salt는 `crypto.getRandomValues`로 암호화마다 새로 생성하는 16바이트(128비트) 값으로 한다.
+- AES-GCM IV는 `crypto.getRandomValues`로 암호화마다 새로 생성하는 12바이트(96비트) 값으로 한다. 같은 키에서 IV를 재사용하지 않는다.
+- salt와 IV는 비밀값이 아니므로 복호화에 필요한 정보와 함께 암호문에 포함한다.
+- 현재 VS Code 내 Chromium 브라우저에서 PBKDF2 600,000회를 3회 측정한 결과는 179ms, 133ms, 134ms였다. 이는 현재 환경의 참고값이며 저사양 기기 성능을 대표하지 않는다. 구현 후 지원 대상 브라우저에서 키 파생 시간이 1초 이내인지 확인한다.
 
 ### 암호문 텍스트 포맷 v1
 
@@ -61,14 +64,14 @@ v1 객체에는 아래 표의 최상위 필드만 허용하며, `kdf` 객체에�
 | `version` | 정수 | 포맷 버전 `1` |
 | `algorithm` | 문자열 | 고정 식별자 `AES-GCM-256` |
 | `kdf.name` | 문자열 | 고정 식별자 `PBKDF2-HMAC-SHA-256` |
-| `kdf.iterations` | 정수 | 키 파생 반복 횟수. 구체적인 값은 세그먼트 1.3에서 결정 |
-| `salt` | 문자열 | salt 바이트의 패딩 없는 Base64URL 인코딩 |
-| `iv` | 문자열 | AES-GCM IV 바이트의 패딩 없는 Base64URL 인코딩 |
+| `kdf.iterations` | 정수 | 고정값 `600000` |
+| `salt` | 문자열 | 새로 생성한 16바이트 salt의 패딩 없는 Base64URL 인코딩 |
+| `iv` | 문자열 | 새로 생성한 12바이트 AES-GCM IV의 패딩 없는 Base64URL 인코딩 |
 | `ciphertext` | 문자열 | Web Crypto API가 반환한 암호문 바이트의 패딩 없는 Base64URL 인코딩. AES-GCM 인증 태그를 포함 |
 
 평문 문자열은 UTF-8로 바이트 변환한 뒤 암호화한다. Base64URL은 RFC 4648 URL-safe 문자 집합(`A-Z`, `a-z`, `0-9`, `-`, `_`)을 사용하며 `=` 패딩은 생략한다. JSON 자체를 암호문 문자열로 사용하고, JSON 전체를 다시 Base64로 감싸지 않는다.
 
-복호화 시 JSON 파싱 후 포맷 식별자, 버전, 알고리즘, 허용된 필드의 형식과 값, Base64URL 문법을 검증한다. 형식이 잘못된 경우, 알 수 없는 포맷·버전·알고리즘인 경우에는 복호화를 시작하지 않고 형식 오류 또는 지원하지 않는 포맷임을 안내한다. 바이트 길이와 반복 횟수는 세그먼트 1.3에서 결정할 허용 범위에 맞는지 검증해 비정상 입력에 대한 과도한 처리를 방지한다. 형식 검증을 통과한 뒤 인증 검증에 실패하면 잘못된 비밀번호와 손상된 암호문을 구분하지 않고 동일한 오류를 표시한다.
+복호화 시 JSON 파싱 후 포맷 식별자, 버전, 알고리즘, 허용된 필드의 형식과 값, Base64URL 문법을 검증한다. 형식이 잘못된 경우, 알 수 없는 포맷·버전·알고리즘인 경우에는 복호화를 시작하지 않고 형식 오류 또는 지원하지 않는 포맷임을 안내한다. v1에서는 반복 횟수 `600000`, salt 길이 16바이트, IV 길이 12바이트만 허용해 비정상 입력에 대한 과도한 처리를 방지한다. 형식 검증을 통과한 뒤 인증 검증에 실패하면 잘못된 비밀번호와 손상된 암호문을 구분하지 않고 동일한 오류를 표시한다.
 
 ## 5. 사용자 흐름
 
@@ -97,9 +100,17 @@ v1 객체에는 아래 표의 최상위 필드만 허용하며, `kdf` 객체에�
 - 텍스트, 비밀번호, 암호문을 서버로 전송하거나 로그에 기록하지 않는다.
 - 비밀번호와 파생 키를 저장하지 않는다. 화면 상태에서도 사용이 끝난 민감한 값은 가능한 한 즉시 지운다.
 - salt와 IV는 매 암호화마다 암호학적으로 안전한 난수 생성기로 새로 만든다.
+- 암호문을 가진 공격자는 비밀번호 후보를 오프라인으로 대입할 수 있다. PBKDF2는 각 시도를 느리게 할 뿐 약한 비밀번호를 강하게 만들지는 않으므로, 길고 추측하기 어려운 비밀번호 사용을 안내한다.
 - AES-GCM 인증 검증에 실패하면 평문을 표시하지 않고 복호화 실패를 안내한다.
 - 사용자의 브라우저, 확장 프로그램, 악성코드 등으로부터 입력을 완전히 보호한다고 주장하지 않는다.
 - 실제 비밀번호, 금융 정보 등 민감한 데이터에 사용하기 전에 구현과 배포 환경에 대한 별도 보안 검토가 필요하다는 점을 안내한다.
+
+### 참고 자료
+
+- [OWASP Password Storage Cheat Sheet - PBKDF2](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#pbkdf2)
+- [OWASP Cryptographic Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
+- [MDN - AesGcmParams](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams)
+- [NIST SP 800-132 - Recommendation for Password-Based Key Derivation](https://csrc.nist.gov/pubs/sp/800/132/final)
 
 ## 8. 범위에서 제외할 항목
 
