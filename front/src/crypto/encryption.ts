@@ -3,7 +3,7 @@ import {
   getSubtleCrypto,
   PBKDF2_ITERATIONS,
   SALT_LENGTH_BYTES,
-} from './webCrypto'
+} from './webCrypto.ts'
 
 const IV_LENGTH_BYTES = 12
 
