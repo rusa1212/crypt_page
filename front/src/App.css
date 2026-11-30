@@ -8,6 +8,7 @@
 
 .tool-panel {
   width: min(760px, 100%);
+  min-width: 0;
   text-align: left;
 }
 
@@ -66,6 +67,7 @@
 }
 
 .mode-option {
+  position: relative;
   min-height: 44px;
   display: grid;
   place-items: center;
@@ -84,9 +86,12 @@
 
 .mode-option input {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   opacity: 0;
+  cursor: pointer;
 }
 
 .mode-option:focus-within {
@@ -94,8 +99,21 @@
   outline-offset: 2px;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .field-group {
   display: grid;
+  min-width: 0;
 }
 
 .field-group input,
@@ -120,6 +138,7 @@
   resize: vertical;
   padding: 12px 14px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .field-group input:focus,
@@ -189,6 +208,7 @@
 
 .result-section {
   display: grid;
+  min-width: 0;
   gap: 10px;
   padding-top: 20px;
   border-top: 1px solid var(--border);
@@ -242,6 +262,9 @@
 
 .result-output {
   min-height: 180px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   resize: vertical;
   padding: 12px 14px;
   border: 1px solid var(--border);
@@ -250,6 +273,8 @@
   color: var(--text-h);
   font: inherit;
   line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .result-output:focus {
@@ -299,5 +324,38 @@
 
   .tool-form {
     padding: 20px 16px;
+  }
+
+  .field-group input,
+  .field-group textarea,
+  .result-output {
+    font-size: 16px;
+  }
+
+  .field-group textarea,
+  .result-output {
+    min-height: 160px;
+  }
+
+  .security-note {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .mode-options {
+    grid-template-columns: 1fr;
+  }
+
+  .result-header {
+    align-items: flex-start;
+  }
+
+  .result-actions {
+    flex-shrink: 0;
+  }
+
+  .secondary-button {
+    padding: 0 10px;
   }
 }

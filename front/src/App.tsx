@@ -1,10 +1,29 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { decryptText, encryptText } from './crypto/encryption'
 import './App.css'
 
 type StatusKind = 'idle' | 'processing' | 'success' | 'error'
 
+function getMissingInputMessage(
+  mode: 'encrypt' | 'decrypt',
+  text: string,
+  password: string,
+): string | null {
+  if (!text) {
+    return mode === 'encrypt'
+      ? '암호화할 텍스트를 입력해 주세요.'
+      : '복호화할 암호문을 입력해 주세요.'
+  }
+
+  if (!password) {
+    return '비밀번호를 입력해 주세요.'
+  }
+
+  return null
+}
+
 function App() {
+  const processingRef = useRef(false)
   const [mode, setMode] = useState<'encrypt' | 'decrypt'>('encrypt')
   const [text, setText] = useState('')
   const [password, setPassword] = useState('')
@@ -39,29 +58,22 @@ function App() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (!text) {
+    if (processingRef.current) {
+      return
+    }
+
+    const missingInputMessage = getMissingInputMessage(mode, text, password)
+    if (missingInputMessage) {
       setResult('')
       setCopyMessage('')
       setStatus({
         kind: 'error',
-        message:
-          mode === 'encrypt'
-            ? '암호화할 텍스트를 입력해 주세요.'
-            : '복호화할 암호문을 입력해 주세요.',
+        message: missingInputMessage,
       })
       return
     }
 
-    if (!password) {
-      setResult('')
-      setCopyMessage('')
-      setStatus({
-        kind: 'error',
-        message: '비밀번호를 입력해 주세요.',
-      })
-      return
-    }
-
+    processingRef.current = true
     setResult('')
     setCopyMessage('')
     setStatus({ kind: 'processing', message: '처리 중입니다...' })
@@ -82,6 +94,7 @@ function App() {
       })
     } catch (error) {
       setResult('')
+      setCopyMessage('')
       setStatus({
         kind: 'error',
         message:
@@ -89,6 +102,8 @@ function App() {
             ? error.message
             : '처리 중 알 수 없는 오류가 발생했습니다.',
       })
+    } finally {
+      processingRef.current = false
     }
   }
 
@@ -97,8 +112,30 @@ function App() {
       return
     }
 
+    setCopyMessage('')
+
     try {
-      await navigator.clipboard.writeText(result)
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(result)
+      } else {
+        const temporaryInput = document.createElement('textarea')
+        temporaryInput.value = result
+        temporaryInput.setAttribute('readonly', '')
+        temporaryInput.style.position = 'fixed'
+        temporaryInput.style.opacity = '0'
+        document.body.appendChild(temporaryInput)
+
+        try {
+          temporaryInput.select()
+
+          if (!document.execCommand('copy')) {
+            throw new Error('copy failed')
+          }
+        } finally {
+          temporaryInput.remove()
+        }
+      }
+
       setCopyMessage('결과를 복사했습니다.')
     } catch {
       setCopyMessage('복사할 수 없습니다. 결과를 선택해 직접 복사해 주세요.')
@@ -168,6 +205,7 @@ function App() {
               id="text-input"
               value={text}
               onChange={(event) => handleTextChange(event.target.value)}
+              aria-describedby="text-input-help"
               placeholder={
                 mode === 'encrypt'
                   ? '암호화할 텍스트를 입력하세요'
@@ -177,6 +215,9 @@ function App() {
               spellCheck={false}
               disabled={status.kind === 'processing'}
             />
+            <span id="text-input-help" className="visually-hidden">
+              암호화할 평문 또는 복호화할 암호문을 입력합니다.
+            </span>
           </div>
 
           <div className="field-group">
@@ -208,7 +249,8 @@ function App() {
             <p
               className={`status-message status-${status.kind}`}
               role={status.kind === 'error' ? 'alert' : 'status'}
-              aria-live="polite"
+              aria-live={status.kind === 'error' ? 'assertive' : 'polite'}
+              aria-atomic="true"
             >
               {status.message}
             </p>
@@ -224,7 +266,7 @@ function App() {
                   type="button"
                   className="secondary-button"
                   onClick={handleCopy}
-                  disabled={!result}
+                  disabled={!result || status.kind === 'processing'}
                 >
                   복사
                 </button>
@@ -232,7 +274,13 @@ function App() {
                   type="button"
                   className="secondary-button"
                   onClick={handleClear}
-                  disabled={!text && !password && !result}
+                  disabled={
+                    status.kind === 'processing' ||
+                    (!text &&
+                      !password &&
+                      !result &&
+                      !copyMessage)
+                  }
                 >
                   지우기
                 </button>
@@ -245,12 +293,20 @@ function App() {
               readOnly
               rows={7}
               placeholder="실행 결과가 여기에 표시됩니다."
+              aria-describedby="result-status"
             />
             {copyMessage && (
               <p className="copy-message" role="status" aria-live="polite">
                 {copyMessage}
               </p>
             )}
+            <span id="result-status" className="visually-hidden">
+              {status.kind === 'success'
+                ? '결과가 생성되었습니다.'
+                : status.kind === 'error'
+                  ? '오류가 발생했습니다.'
+                  : '결과가 없습니다.'}
+            </span>
           </section>
         </form>
 
