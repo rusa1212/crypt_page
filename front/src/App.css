@@ -263,6 +263,30 @@
   font-size: 14px;
 }
 
+.security-note {
+  margin-top: 20px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--code-bg);
+}
+
+.security-note h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+.security-note p {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.security-note p + p {
+  margin-top: 8px;
+}
+
 @media (max-width: 640px) {
   .crypt-page {
     align-items: start;
