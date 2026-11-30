@@ -205,6 +205,7 @@ function App() {
               id="text-input"
               value={text}
               onChange={(event) => handleTextChange(event.target.value)}
+              aria-describedby="text-input-help"
               placeholder={
                 mode === 'encrypt'
                   ? '암호화할 텍스트를 입력하세요'
@@ -214,6 +215,9 @@ function App() {
               spellCheck={false}
               disabled={status.kind === 'processing'}
             />
+            <span id="text-input-help" className="visually-hidden">
+              암호화할 평문 또는 복호화할 암호문을 입력합니다.
+            </span>
           </div>
 
           <div className="field-group">
