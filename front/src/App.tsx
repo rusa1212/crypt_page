@@ -249,7 +249,8 @@ function App() {
             <p
               className={`status-message status-${status.kind}`}
               role={status.kind === 'error' ? 'alert' : 'status'}
-              aria-live="polite"
+              aria-live={status.kind === 'error' ? 'assertive' : 'polite'}
+              aria-atomic="true"
             >
               {status.message}
             </p>
@@ -292,12 +293,20 @@ function App() {
               readOnly
               rows={7}
               placeholder="실행 결과가 여기에 표시됩니다."
+              aria-describedby="result-status"
             />
             {copyMessage && (
               <p className="copy-message" role="status" aria-live="polite">
                 {copyMessage}
               </p>
             )}
+            <span id="result-status" className="visually-hidden">
+              {status.kind === 'success'
+                ? '결과가 생성되었습니다.'
+                : status.kind === 'error'
+                  ? '오류가 발생했습니다.'
+                  : '결과가 없습니다.'}
+            </span>
           </section>
         </form>
 
