@@ -4,6 +4,24 @@ import './App.css'
 
 type StatusKind = 'idle' | 'processing' | 'success' | 'error'
 
+function getMissingInputMessage(
+  mode: 'encrypt' | 'decrypt',
+  text: string,
+  password: string,
+): string | null {
+  if (!text) {
+    return mode === 'encrypt'
+      ? '암호화할 텍스트를 입력해 주세요.'
+      : '복호화할 암호문을 입력해 주세요.'
+  }
+
+  if (!password) {
+    return '비밀번호를 입력해 주세요.'
+  }
+
+  return null
+}
+
 function App() {
   const [mode, setMode] = useState<'encrypt' | 'decrypt'>('encrypt')
   const [text, setText] = useState('')
@@ -39,25 +57,13 @@ function App() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (!text) {
+    const missingInputMessage = getMissingInputMessage(mode, text, password)
+    if (missingInputMessage) {
       setResult('')
       setCopyMessage('')
       setStatus({
         kind: 'error',
-        message:
-          mode === 'encrypt'
-            ? '암호화할 텍스트를 입력해 주세요.'
-            : '복호화할 암호문을 입력해 주세요.',
-      })
-      return
-    }
-
-    if (!password) {
-      setResult('')
-      setCopyMessage('')
-      setStatus({
-        kind: 'error',
-        message: '비밀번호를 입력해 주세요.',
+        message: missingInputMessage,
       })
       return
     }
