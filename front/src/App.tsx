@@ -94,6 +94,7 @@ function App() {
       })
     } catch (error) {
       setResult('')
+      setCopyMessage('')
       setStatus({
         kind: 'error',
         message:
@@ -110,6 +111,8 @@ function App() {
     if (!result) {
       return
     }
+
+    setCopyMessage('')
 
     try {
       await navigator.clipboard.writeText(result)
