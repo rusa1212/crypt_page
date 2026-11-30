@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { decryptText, encryptText } from './crypto/encryption'
 import './App.css'
 
@@ -23,6 +23,7 @@ function getMissingInputMessage(
 }
 
 function App() {
+  const processingRef = useRef(false)
   const [mode, setMode] = useState<'encrypt' | 'decrypt'>('encrypt')
   const [text, setText] = useState('')
   const [password, setPassword] = useState('')
@@ -57,6 +58,10 @@ function App() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
+    if (processingRef.current) {
+      return
+    }
+
     const missingInputMessage = getMissingInputMessage(mode, text, password)
     if (missingInputMessage) {
       setResult('')
@@ -68,6 +73,7 @@ function App() {
       return
     }
 
+    processingRef.current = true
     setResult('')
     setCopyMessage('')
     setStatus({ kind: 'processing', message: '처리 중입니다...' })
@@ -95,6 +101,8 @@ function App() {
             ? error.message
             : '처리 중 알 수 없는 오류가 발생했습니다.',
       })
+    } finally {
+      processingRef.current = false
     }
   }
 
@@ -238,7 +246,10 @@ function App() {
                   type="button"
                   className="secondary-button"
                   onClick={handleClear}
-                  disabled={!text && !password && !result}
+                  disabled={
+                    status.kind === 'processing' ||
+                    (!text && !password && !result)
+                  }
                 >
                   지우기
                 </button>
