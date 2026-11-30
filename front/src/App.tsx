@@ -115,7 +115,27 @@ function App() {
     setCopyMessage('')
 
     try {
-      await navigator.clipboard.writeText(result)
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(result)
+      } else {
+        const temporaryInput = document.createElement('textarea')
+        temporaryInput.value = result
+        temporaryInput.setAttribute('readonly', '')
+        temporaryInput.style.position = 'fixed'
+        temporaryInput.style.opacity = '0'
+        document.body.appendChild(temporaryInput)
+
+        try {
+          temporaryInput.select()
+
+          if (!document.execCommand('copy')) {
+            throw new Error('copy failed')
+          }
+        } finally {
+          temporaryInput.remove()
+        }
+      }
+
       setCopyMessage('결과를 복사했습니다.')
     } catch {
       setCopyMessage('복사할 수 없습니다. 결과를 선택해 직접 복사해 주세요.')
@@ -241,7 +261,7 @@ function App() {
                   type="button"
                   className="secondary-button"
                   onClick={handleCopy}
-                  disabled={!result}
+                  disabled={!result || status.kind === 'processing'}
                 >
                   복사
                 </button>
@@ -251,7 +271,10 @@ function App() {
                   onClick={handleClear}
                   disabled={
                     status.kind === 'processing' ||
-                    (!text && !password && !result)
+                    (!text &&
+                      !password &&
+                      !result &&
+                      !copyMessage)
                   }
                 >
                   지우기
