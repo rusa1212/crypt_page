@@ -5,6 +5,28 @@ function App() {
   const [mode, setMode] = useState<'encrypt' | 'decrypt'>('encrypt')
   const [text, setText] = useState('')
   const [password, setPassword] = useState('')
+  const [result, setResult] = useState('')
+  const [copyMessage, setCopyMessage] = useState('')
+
+  const handleCopy = async () => {
+    if (!result) {
+      return
+    }
+
+    try {
+      await navigator.clipboard.writeText(result)
+      setCopyMessage('결과를 복사했습니다.')
+    } catch {
+      setCopyMessage('복사할 수 없습니다. 결과를 선택해 직접 복사해 주세요.')
+    }
+  }
+
+  const handleClear = () => {
+    setText('')
+    setPassword('')
+    setResult('')
+    setCopyMessage('')
+  }
 
   return (
     <main className="crypt-page">
@@ -84,6 +106,45 @@ function App() {
           <button className="execute-button" type="submit">
             {mode === 'encrypt' ? '텍스트 암호화' : '암호문 복호화'}
           </button>
+
+          <section className="result-section" aria-labelledby="result-title">
+            <div className="result-header">
+              <label id="result-title" htmlFor="result-output">
+                결과
+              </label>
+              <div className="result-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={handleCopy}
+                  disabled={!result}
+                >
+                  복사
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={handleClear}
+                  disabled={!text && !password && !result}
+                >
+                  지우기
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="result-output"
+              className="result-output"
+              value={result}
+              readOnly
+              rows={7}
+              placeholder="실행 결과가 여기에 표시됩니다."
+            />
+            {copyMessage && (
+              <p className="copy-message" role="status" aria-live="polite">
+                {copyMessage}
+              </p>
+            )}
+          </section>
         </form>
       </section>
     </main>
