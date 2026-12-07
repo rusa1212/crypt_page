@@ -133,12 +133,58 @@
   padding: 0 14px;
 }
 
+.password-input-wrapper {
+  position: relative;
+}
+
+.password-input-wrapper input {
+  padding-right: 76px;
+}
+
+.password-visibility-button {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  min-width: 56px;
+  min-height: 36px;
+  padding: 0 8px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.password-visibility-button:hover:not(:disabled) {
+  background: var(--accent-bg);
+}
+
+.password-visibility-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.password-visibility-button:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+
 .field-group textarea {
   min-height: 180px;
   resize: vertical;
   padding: 12px 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+.file-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
 }
 
 .field-group input:focus,
@@ -312,6 +358,50 @@
   margin-top: 8px;
 }
 
+.help-panel {
+  margin-top: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+}
+
+.help-panel summary {
+  color: var(--text-h);
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.help-panel summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.help-panel[open] summary {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.help-content {
+  display: grid;
+  gap: 14px;
+}
+
+.help-content h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.help-content p {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
 @media (max-width: 640px) {
   .crypt-page {
     align-items: start;
@@ -338,6 +428,10 @@
   }
 
   .security-note {
+    padding: 16px;
+  }
+
+  .help-panel {
     padding: 16px;
   }
 }
