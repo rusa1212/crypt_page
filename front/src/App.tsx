@@ -24,6 +24,7 @@ function getMissingInputMessage(
 
 function App() {
   const processingRef = useRef(false)
+  const importFileInputRef = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<'encrypt' | 'decrypt'>('encrypt')
   const [text, setText] = useState('')
   const [password, setPassword] = useState('')
@@ -142,11 +143,80 @@ function App() {
     }
   }
 
+  const handleExportFile = () => {
+    if (mode !== 'encrypt' || !result) {
+      return
+    }
+
+    try {
+      const file = new Blob([result], { type: 'application/json;charset=utf-8' })
+      const downloadUrl = URL.createObjectURL(file)
+      const link = document.createElement('a')
+      link.href = downloadUrl
+      link.download = 'crypt-page-ciphertext.json'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
+      setStatus({
+        kind: 'success',
+        message: '암호문 파일 저장을 시작했습니다.',
+      })
+    } catch {
+      setStatus({
+        kind: 'error',
+        message: '암호문 파일을 저장하지 못했습니다.',
+      })
+    }
+  }
+
+  const handleImportFile = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    input.value = ''
+
+    if (!file) {
+      return
+    }
+
+    setResult('')
+    setCopyMessage('')
+    setStatus({ kind: 'processing', message: '파일을 읽는 중입니다...' })
+
+    try {
+      const importedText = await file.text()
+      if (!importedText.trim()) {
+        throw new Error('선택한 파일이 비어 있습니다.')
+      }
+
+      setMode('decrypt')
+      setText(importedText)
+      setStatus({
+        kind: 'success',
+        message:
+          '파일 내용을 입력란에 불러왔습니다. 암호문 형식은 복호화할 때 확인됩니다.',
+      })
+    } catch (error) {
+      setStatus({
+        kind: 'error',
+        message:
+          error instanceof Error
+            ? `암호문 파일을 읽지 못했습니다: ${error.message}`
+            : '암호문 파일을 읽지 못했습니다.',
+      })
+    }
+  }
+
   const handleClear = () => {
     setText('')
     setPassword('')
     setResult('')
     setCopyMessage('')
+    if (importFileInputRef.current) {
+      importFileInputRef.current.value = ''
+    }
     setStatus({ kind: 'idle', message: '' })
   }
 
@@ -215,6 +285,24 @@ function App() {
               spellCheck={false}
               disabled={status.kind === 'processing'}
             />
+            <div className="file-actions">
+              <input
+                ref={importFileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleImportFile}
+                aria-hidden="true"
+                hidden
+              />
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={() => importFileInputRef.current?.click()}
+                disabled={status.kind === 'processing'}
+              >
+                암호문 파일 가져오기
+              </button>
+            </div>
             <span id="text-input-help" className="visually-hidden">
               암호화할 평문 또는 복호화할 암호문을 입력합니다.
             </span>
@@ -270,6 +358,16 @@ function App() {
                 >
                   복사
                 </button>
+                {mode === 'encrypt' && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={handleExportFile}
+                    disabled={!result || status.kind === 'processing'}
+                  >
+                    파일 저장
+                  </button>
+                )}
                 <button
                   type="button"
                   className="secondary-button"
