@@ -141,6 +141,12 @@
   overflow-wrap: anywhere;
 }
 
+.file-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
 .field-group input:focus,
 .field-group textarea:focus {
   border-color: var(--accent);
