@@ -28,6 +28,7 @@ function App() {
   const [mode, setMode] = useState<'encrypt' | 'decrypt'>('encrypt')
   const [text, setText] = useState('')
   const [password, setPassword] = useState('')
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const [result, setResult] = useState('')
   const [copyMessage, setCopyMessage] = useState('')
   const [status, setStatus] = useState<{
@@ -212,6 +213,7 @@ function App() {
   const handleClear = () => {
     setText('')
     setPassword('')
+    setIsPasswordVisible(false)
     setResult('')
     setCopyMessage('')
     if (importFileInputRef.current) {
@@ -310,15 +312,27 @@ function App() {
 
           <div className="field-group">
             <label htmlFor="password-input">비밀번호</label>
-            <input
-              id="password-input"
-              type="password"
-              value={password}
-              onChange={(event) => handlePasswordChange(event.target.value)}
-              placeholder="비밀번호를 입력하세요"
-              autoComplete="off"
-              disabled={status.kind === 'processing'}
-            />
+            <div className="password-input-wrapper">
+              <input
+                id="password-input"
+                type={isPasswordVisible ? 'text' : 'password'}
+                value={password}
+                onChange={(event) => handlePasswordChange(event.target.value)}
+                placeholder="비밀번호를 입력하세요"
+                autoComplete="off"
+                disabled={status.kind === 'processing'}
+              />
+              <button
+                className="password-visibility-button"
+                type="button"
+                aria-controls="password-input"
+                aria-pressed={isPasswordVisible}
+                onClick={() => setIsPasswordVisible((visible) => !visible)}
+                disabled={status.kind === 'processing'}
+              >
+                {isPasswordVisible ? '숨기기' : '표시'}
+              </button>
+            </div>
           </div>
 
           <button
